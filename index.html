@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Sewage Management · Amsterdam</title>
+  <meta name="description" content="Prototype: AI-supported early warning for sewer overflows, built on cheap LoRaWAN sensing with targeted verification." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
+</head>
+<body>
+  <div class="app">
+    <!-- ============ SIDEBAR ============ -->
+    <nav class="sidebar" aria-label="Main">
+      <a class="brand" href="#overview" title="Smart Sewage Management">
+        <img src="assets/logo.svg" alt="" width="34" height="34" />
+      </a>
+      <div class="nav">
+        <a href="#overview" data-page="overview" title="Overview"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg><span>Overview</span></a>
+        <a href="#map" data-page="map" title="Network map"><svg viewBox="0 0 24 24"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4Z"/><path d="M9 4v13.5M15 6.5V20"/></svg><span>Network map</span></a>
+        <a href="#actions" data-page="actions" title="Actions"><svg viewBox="0 0 24 24"><path d="M4 7h10M4 12h7M4 17h10"/><path d="m15 15 2.5 2.5L21 13"/></svg><span>Actions</span><b class="badge" id="navBadge">0</b></a>
+        <a href="#learning" data-page="learning" title="Learning loop"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/><circle cx="12" cy="12" r="2.5"/></svg><span>Learning loop</span></a>
+        <a href="#sensors" data-page="sensors" title="Sensors"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg><span>Sensors</span></a>
+        <a href="#concept" data-page="concept" title="How it works"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17.2v.1"/></svg><span>How it works</span></a>
+      </div>
+      <div class="sidebar-foot" title="Prototype — simulated data">
+        <span class="proto-dot"></span>
+      </div>
+    </nav>
+
+    <!-- ============ MAIN ============ -->
+    <main class="main">
+      <header class="topbar">
+        <div class="welcome">
+          <span class="muted small">Sewer operations · Amsterdam</span>
+          <strong>Smart Sewage Management</strong>
+        </div>
+        <div class="scenario" role="radiogroup" aria-label="Weather scenario">
+          <span class="muted small">Scenario</span>
+          <div class="seg" id="scenarioSeg"></div>
+        </div>
+        <div class="top-actions">
+          <span class="clock" id="clock"></span>
+          <button class="icon-btn" title="Notifications" id="bellBtn"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><i class="dot" id="bellDot"></i></button>
+          <div class="avatar" title="Operator">OP</div>
+        </div>
+      </header>
+
+      <div class="proto-banner">Prototype with simulated data for Amsterdam — a concept for the Wilo Smart Sewer Management case. Not connected to real sensors.</div>
+
+      <!-- ============ OVERVIEW ============ -->
+      <section class="page" id="page-overview">
+        <div class="grid-hero">
+          <article class="hero card-dark" id="hero">
+            <div class="hero-sky" aria-hidden="true"><div class="rain"></div></div>
+            <div class="hero-body">
+              <span class="pill pill-glass">Weather forecast · next 24 h</span>
+              <h1 id="heroTitle">Storm with heavy rain</h1>
+              <p id="heroText" class="hero-text"></p>
+              <div class="hero-stats">
+                <div><span class="label">Expected rainfall</span><span class="big" id="hsRain">–</span></div>
+                <div><span class="label">Peak intensity</span><span class="big" id="hsPeak">–</span></div>
+                <div><span class="label">Peak expected</span><span class="big" id="hsPeakTime">–</span></div>
+                <div><span class="label">Rain last 72 h</span><span class="big" id="hsAnte">–</span></div>
+              </div>
+              <div class="hero-chart">
+                <canvas id="rainChart" aria-label="Hourly rainfall forecast"></canvas>
+              </div>
+            </div>
+          </article>
+
+          <aside class="risk-col">
+            <article class="card risk-main" id="riskMain">
+              <div class="row-between">
+                <span class="muted small">City-wide overflow risk · AI prediction</span>
+                <span class="status-chip" id="cityChip"></span>
+              </div>
+              <div class="risk-number"><span id="cityRisk">–</span><small>%</small></div>
+              <div class="muted small" id="cityRiskSub"></div>
+              <div class="meter"><i id="cityMeter"></i></div>
+            </article>
+            <div class="district-list" id="districtList"></div>
+          </aside>
+        </div>
+
+        <div class="grid-3">
+          <article class="card span-2">
+            <div class="card-head">
+              <div>
+                <h3>Predicted sewer fill — Centrum combined system</h3>
+                <p class="muted small">Model estimate from cheap level sensors + forecast. 100% = overflow threshold at the weirs.</p>
+              </div>
+              <div class="legend" id="fillLegend"></div>
+            </div>
+            <div class="chart-box"><canvas id="fillChart"></canvas></div>
+          </article>
+
+          <article class="card">
+            <div class="card-head"><div><h3>Recommended now</h3><p class="muted small">Coarse, pre-emptive actions</p></div><a href="#actions" class="link">All actions →</a></div>
+            <div id="actionPreview" class="action-preview"></div>
+          </article>
+        </div>
+
+        <div class="grid-3">
+          <article class="card span-2">
+            <div class="card-head">
+              <div>
+                <h3>Similar past events</h3>
+                <p class="muted small">Nearest matches in 6 years of history on rain, soil, sewer fill and water-quality signals — and what happened.</p>
+              </div>
+            </div>
+            <div class="analogs" id="analogs"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-head"><div><h3>Conditions right now</h3><p class="muted small">From LoRaWAN nodes, last 30 min</p></div></div>
+            <div class="cond-grid" id="condGrid"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ============ MAP ============ -->
+      <section class="page" id="page-map" hidden>
+        <div class="map-layout">
+          <article class="card map-card">
+            <div id="map"></div>
+            <div class="map-overlay map-time card-glass">
+              <div class="row-between"><strong>Rain cell</strong><span id="mapTimeLabel" class="muted small"></span></div>
+              <input type="range" id="mapTime" min="0" max="23" value="0" aria-label="Forecast hour" />
+              <div class="row-between muted tiny"><span>now</span><span>+12 h</span><span>+23 h</span></div>
+              <button class="btn btn-ghost small" id="playBtn">▶ Play forecast</button>
+            </div>
+            <div class="map-overlay map-legend card-glass" id="mapLegend"></div>
+          </article>
+          <aside class="card map-side" id="mapSide">
+            <h3>Overflow points</h3>
+            <p class="muted small">Click a point on the map or below for details.</p>
+            <div id="cssoList" class="csso-list"></div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ============ ACTIONS ============ -->
+      <section class="page" id="page-actions" hidden>
+        <div class="page-head">
+          <div>
+            <h2>Recommended actions</h2>
+            <p class="muted">The model suggests coarse, pre-emptive adjustments. An operator approves; fine-tuning happens later, checked by verification sensors.</p>
+          </div>
+          <div class="kpis">
+            <div class="kpi"><span class="label">Storage freed (approved)</span><span class="big" id="kpiVolume">–</span></div>
+            <div class="kpi"><span class="label">Overflow points protected</span><span class="big" id="kpiPoints">–</span></div>
+          </div>
+        </div>
+        <div id="actionList" class="action-list"></div>
+      </section>
+
+      <!-- ============ LEARNING ============ -->
+      <section class="page" id="page-learning" hidden>
+        <div class="page-head">
+          <div>
+            <h2>Learning loop</h2>
+            <p class="muted">Every recommendation is checked afterwards by the few high-precision sensors. Those results go back into the model, so warnings get sharper and fewer expensive sensors are needed.</p>
+          </div>
+        </div>
+        <div class="grid-2">
+          <article class="card">
+            <div class="card-head"><div><h3>Warning accuracy over time</h3><p class="muted small">Share of warnings that verification confirmed were needed</p></div></div>
+            <div class="chart-box"><canvas id="precisionChart"></canvas></div>
+          </article>
+          <article class="card">
+            <div class="card-head"><div><h3>What the model looks at</h3><p class="muted small">Relative importance of each signal in the current model</p></div></div>
+            <div id="importance" class="importance"></div>
+            <p class="note"><b>Being tested:</b> water-quality precursors. A turbidity spike (sediment washing loose — the "first flush") and a conductivity drop (rainwater diluting the sewage) may show an overflow coming before the levels do. The model keeps them only if they keep adding predictive value.</p>
+          </article>
+        </div>
+        <div class="grid-2">
+          <article class="card">
+            <div class="card-head"><div><h3>Expensive sensors needed</h3><p class="muted small">As the model learns which areas are predictable, verification sensors are moved to where they add most</p></div></div>
+            <div class="sensor-econ" id="sensorEcon"></div>
+          </article>
+          <article class="card">
+            <div class="card-head"><div><h3>Verification log</h3><p class="muted small">Recent warnings and what the verification sensors measured</p></div></div>
+            <div class="table-wrap"><table class="table" id="verifyTable"></table></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ============ SENSORS ============ -->
+      <section class="page" id="page-sensors" hidden>
+        <div class="page-head">
+          <div>
+            <h2>Sensor network</h2>
+            <p class="muted">Two layers: many cheap, low-power LoRaWAN nodes that sit on or near the surface, and a small number of precise sensors inside the sewer that verify.</p>
+          </div>
+          <div class="kpis" id="sensorKpis"></div>
+        </div>
+        <div class="filters">
+          <div class="seg" id="sensorFilter"></div>
+        </div>
+        <article class="card">
+          <div class="table-wrap"><table class="table" id="sensorTable"></table></div>
+        </article>
+      </section>
+
+      <!-- ============ CONCEPT ============ -->
+      <section class="page" id="page-concept" hidden>
+        <div class="page-head">
+          <div>
+            <h2>How it works</h2>
+            <p class="muted"><b>How might we help municipalities better prevent sewage overflow in high-risk cities?</b></p>
+          </div>
+        </div>
+        <div class="flow">
+          <div class="flow-step card"><span class="step-n">1</span><h3>Sense cheaply</h3><p>Low-power LoRaWAN nodes — rain gauges, ultrasonic level sensors in manhole lids, and simple water-quality probes at overflow outlets. Batteries last years and no one needs to go into the sewer to install them.</p></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step card"><span class="step-n">2</span><h3>Predict</h3><p>The AI combines the weather forecast with these readings and compares the situation with past events, giving an overflow risk per area hours before the peak.</p></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step card"><span class="step-n">3</span><h3>Act early</h3><p>It suggests coarse actions — empty storage tanks, adjust weirs or gates, run pumps ahead of time. An operator approves each one.</p></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step card"><span class="step-n">4</span><h3>Verify &amp; refine</h3><p>A few precise in-sewer sensors check whether the action was needed and guide fine-grained professional adjustment.</p></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step card"><span class="step-n">5</span><h3>Learn</h3><p>Each verified outcome trains the model. Better predictions mean fewer expensive sensors are needed, and they can go where they matter most.</p></div>
+        </div>
+        <div class="grid-2">
+          <article class="card">
+            <h3>Why a cheap layer first?</h3>
+            <ul class="ticks">
+              <li>Sewers are hard and costly to access; surface-mounted nodes avoid that.</li>
+              <li>LoRaWAN sends small messages over kilometres on very little power.</li>
+              <li>Dense, rough coverage finds <i>where</i> and <i>when</i>; precise sensors are then needed only to confirm.</li>
+            </ul>
+          </article>
+          <article class="card">
+            <h3>What stays human</h3>
+            <ul class="ticks">
+              <li>Operators approve every action — the tool is decision support.</li>
+              <li>Fine-grained control of pumps and weirs stays with professionals.</li>
+              <li>Every recommendation shows why: forecast, similar past events and which signals mattered.</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="vendor/chartjs/chart.umd.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
