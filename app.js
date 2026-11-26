@@ -8,8 +8,7 @@
     scenario: "heavy", t: 0, playing: false,
     layers: { sewer: true, sensors: true, assets: true, heat: true },
     dec: {},          // id -> { status: "kept" | "undone" | "adjusted", value }
-    page: null,       // id shown in the decision banner
-    follow: true,     // banner follows the newest decision
+    page: null,       // warning opened in the panel (null = list)
     adjusting: false,
   };
   let night = S.simulateNight(S.SCENARIOS[state.scenario]);
@@ -20,7 +19,7 @@
   /* ---------- palette ---------- */
   const C = {
     bg: "#f4f3ef", water: "#c9def0", park: "#d6e8cd", road: "#ffffff", roadMajor: "#fffaf0", roadCase: "#e6e2d8",
-    bld: "#e8e3d8", casing: "#2f3a3e", low: "#11a38a", mid: "#e19a19", hi: "#d9493c", rain: "#5f86ad",
+    bld: "#e8e3d8", casing: "#2f3a3e", low: "#11a38a", mid: "#9b7be8", hi: "#6b3fd4", rain: "#5f86ad",
   };
   const riskColor = ["interpolate", ["linear"], ["get", "risk"], 0, C.low, 0.42, C.low, 0.6, C.mid, 0.8, C.hi];
   // pipe body: plain grey, warming to amber / red where a flood is predicted
@@ -124,15 +123,15 @@
   const tint = (low, mid, hi) => ["interpolate", ["linear"], ["get", "risk"], 0, low, 0.45, low, 0.62, mid, 0.82, hi];
   const PIPE_STYLES = {
     // round: chunky rounded rims (Mario-style) instead of square bands
-    metal:    { casing: "#7d8589", casingW: 13, body: tint("#c2c7ca", "#e6c88e", "#e2a093"), bodyW: 11, shade: 0.07, shine: 0.85, shineW: 0.36, shineOff: -0.06, shineDash: [1, 0], water: false,
+    metal:    { casing: "#7d8589", casingW: 13, body: tint("#c2c7ca", "#cbbdf0", "#a283e8"), bodyW: 11, shade: 0.07, shine: 0.85, shineW: 0.36, shineOff: -0.06, shineDash: [1, 0], water: false,
                 collars: 0.26, collarEdge: "#7d8589", collarBody: "#cdd1d3", collarW: 16, rimRadius: 4, rimBand: true, joint: "#cdd1d3", jointStroke: "#7d8589", jointW: 1.6 },
-    cartoon:  { casing: "#2f3a3e", casingW: 12, body: tint("#c5cdd0", "#f1c879", "#ec8e7c"), bodyW: 8.6, shade: 0.1, shine: 0.9, water: false,
+    cartoon:  { casing: "#2f3a3e", casingW: 12, body: tint("#c5cdd0", "#cfc0f3", "#a888ec"), bodyW: 8.6, shade: 0.1, shine: 0.9, water: false,
                 collars: null, collarEdge: "#2f3a3e", collarBody: "#e9edee", collarW: 17, rimRadius: 11, rimShade: true, rimStripe: true, joint: "#e9edee", jointStroke: "#2f3a3e" },
     flow:     { casing: "#3c4a50", casingW: 12.5, body: "#eef4f5", bodyW: 10, shade: 0.04, shine: 0.95, water: true,
                 collars: null, collarEdge: "#3c4a50", collarBody: "#e3eaec", collarW: 18, rimRadius: 11, rimShade: true, rimStripe: true, joint: "#ffffff", jointStroke: "#3c4a50" },
-    concrete: { casing: "#8b8373", casingW: 13, body: tint("#dcd5c6", "#ecc98a", "#e49c86"), bodyW: 10.6, shade: 0.12, shine: 0, water: false,
+    concrete: { casing: "#8b8373", casingW: 13, body: tint("#dcd5c6", "#cfc2ea", "#a98ee2"), bodyW: 10.6, shade: 0.12, shine: 0, water: false,
                 collars: 0.22, collarEdge: "#8b8373", collarBody: "#d3cbb9", collarW: 16, rimRadius: 7, rimShade: true, joint: "#d3cbb9", jointStroke: "#8b8373" },
-    steel:    { casing: "#1e292e", casingW: 11, body: tint("#71828b", "#c38f3c", "#bb5443"), bodyW: 7.8, shade: 0.18, shine: 0.55, water: false,
+    steel:    { casing: "#1e292e", casingW: 11, body: tint("#71828b", "#8e72cc", "#6a42c2"), bodyW: 7.8, shade: 0.18, shine: 0.55, water: false,
                 collars: 0.42, collarEdge: "#1e292e", collarBody: "#4b5960", collarW: 15, rimRadius: 3, rimShade: false, joint: "#4b5960", jointStroke: "#1e292e" },
   };
   let pipeStyle = (() => { try { const q = new URLSearchParams(location.search).get("pipes"); return PIPE_STYLES[q] ? q : DEFAULT_PIPES; } catch (e) { return DEFAULT_PIPES; } })();
@@ -237,10 +236,10 @@
 
     map.addLayer({ id: "heat", type: "heatmap", source: "heat", paint: {
       "heatmap-weight": ["get", "w"],
-      "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 11, 0.8, 15, 1.6],
+      "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 11, 1, 15, 2],
       "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 11, 14, 13, 30, 16, 70],
-      "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(255,214,102,0)", 0.2, "rgba(255,210,110,0.35)", 0.45, "rgba(247,168,88,0.45)", 0.7, "rgba(232,116,78,0.55)", 1, "rgba(205,70,70,0.6)"],
-      "heatmap-opacity": 0.7,
+      "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(255,237,160,0)", 0.15, "rgba(255,230,140,0.45)", 0.35, "rgba(254,196,79,0.6)", 0.55, "rgba(253,141,60,0.7)", 0.75, "rgba(240,80,50,0.78)", 1, "rgba(200,30,40,0.85)"],
+      "heatmap-opacity": 0.8,
     } });
     map.addLayer({ id: "rain", type: "fill", source: "rain", paint: { "fill-color": C.rain, "fill-opacity": ["get", "op"] } });
     // pipes: thick dark outline, grey body, shading, highlight, couplings
@@ -320,7 +319,7 @@
     showPopup([p.lng - 0.0042, p.lat + 0.0022], rows(`In-sewer sensor · ${p.sensor}`, [["At", p.name], ["Measures", "level & flow (radar)"], ["Result", done ? `${R.icon} ${R.label}` : "after the storm"]]));
   }
   function assetClick(p) {
-    if (p.acted && state.t >= p.actT) { state.page = p.id; state.follow = false; state.adjusting = false; renderDecision(true); return; }
+    if (warnings().includes(p)) { openWarning(p.id); return; }
     showPopup([p.lng, p.lat], rows(p.asset.name, [["Overflow into", p.water], ["Flood probability", `${Math.round(p.risk * 100)}%`], ["Action", p.acted ? `planned ${p.actTime}` : "none needed"]]));
   }
 
@@ -345,7 +344,7 @@
       x.ic.classList.toggle("acted", acted);
       x.ic.classList.toggle("undone", p.acted && d?.status === "undone");
       x.ic.classList.toggle("spill", p.spill > 0 && Math.abs(t - (s.peakT + 0.3)) < 1.1);
-      x.ic.classList.toggle("sel", state.page === p.id && !$("#decision").hidden);
+      x.ic.classList.toggle("sel", state.page === p.id);
       if (acted) x.ic.querySelector(".tag").textContent = shortValue(p);
     }
   }
@@ -358,24 +357,67 @@
     return { gate: `${n} closed to ${v}%`, weir: `${n} raised ${v} cm`, tank: `${n.replace("Storage tank", "Tank")} emptied to ${v}%`, pump: `${n.replace("Pumping station", "Pump")} to ${v}% capacity` }[p.asset.type];
   }
 
-  /* ---------- decision banner ---------- */
-  const decisions = () => night.points.filter((p) => p.acted && state.t >= p.actT).sort((a, b) => a.actT - b.actT);
-  let bannerKey = "";
-  function renderDecision(force) {
-    const box = $("#decision");
-    const list = decisions();
-    if (!list.length) { box.hidden = true; bannerKey = ""; return; }
-    if (state.follow || !list.find((p) => p.id === state.page)) state.page = list[list.length - 1].id;
-    const p = list.find((x) => x.id === state.page);
-    const i = list.indexOf(p);
-    const validated = p.sensor && state.t >= p.validateT;
-    const key = [state.scenario, p.id, list.length, validated, JSON.stringify(state.dec[p.id] || {}), state.adjusting].join("|");
-    if (!force && key === bannerKey) return;
-    bannerKey = key;
-    box.hidden = false;
+  /* ---------- warnings panel: list → detail ---------- */
+  // a warning = a point predicted at ≥50% flood risk, or an overflow the sensors caught that the model missed
+  function warnings() {
+    const t = state.t;
+    return night.points
+      .filter((p) => p.risk >= 0.5 || (p.result === "missed" && t >= p.validateT))
+      .sort((a, b) => (a.actT ?? a.validateT) - (b.actT ?? b.validateT));
+  }
+  const riskHex = (r) => (r >= 0.75 ? C.hi : r >= 0.45 ? C.mid : C.low);
+  const resGlyph = (p) => {
+    if (!(p.sensor && state.t >= p.validateT)) return "";
+    const R = S.RESULTS[p.result], c = { "r-ok": "b-ok", "r-warn": "b-warn", "r-bad": "b-bad" }[R.cls];
+    return `<span class="glyph ${c}" title="${p.sensor}: ${R.label}">${R.icon}</span>`;
+  };
+  function rowText(p) {
+    const t = state.t, d = state.dec[p.id];
+    if (!p.acted) return { title: `${p.name}: overflow missed`, sub: `${Math.round(p.risk * 100)}% predicted · no action` };
+    if (t < p.actT) return { title: `${p.name}: flood ${Math.round(p.risk * 100)}%`, sub: `Action planned ${p.actTime}` };
+    if (d?.status === "undone") return { title: titleOf(p), sub: `${p.actTime} · undone`, undone: true };
+    return { title: titleOf(p), sub: `${p.actTime} · ${p.name}${d?.status === "kept" ? " · kept" : d?.status === "adjusted" ? " · adjusted" : ""}` };
+  }
 
-    const s = scen(), d = state.dec[p.id];
+  let panelKey = "";
+  function renderPanel(force) {
+    const box = $("#decision");
+    const list = warnings();
+    const sel = state.page && list.find((p) => p.id === state.page);
+    if (state.page && !sel) state.page = null;
+    const key = [state.scenario, state.page, list.map((p) => [p.id, state.t >= (p.actT ?? 99), p.sensor && state.t >= p.validateT].join()).join(";"), JSON.stringify(state.dec), state.adjusting].join("|");
+    if (!force && key === panelKey) return;
+    panelKey = key;
+    box.innerHTML = sel ? detailHtml(sel, list) : listHtml(list);
+    const adj = $("#adjVal");
+    if (adj) adj.addEventListener("input", () => { $("#adjOut").textContent = adj.value + sel.act.unit; });
+    updateMarkers();
+  }
+
+  function listHtml(list) {
+    const s = scen();
+    const acted = list.filter((p) => p.acted && state.t >= p.actT).length;
+    const head = `<div class="list-head"><h3>Warnings <span class="count">${list.length}</span></h3><span class="sub">${s.label} · ${acted} action${acted === 1 ? "" : "s"} taken</span></div>`;
+    if (!list.length) {
+      const msg = "No flood risk above 50% tonight. Nothing to do.";
+      return head + `<div class="empty">${icon("f-" + s.icon)}<span>${msg}</span></div>`;
+    }
+    return head + `<div class="wlist">` + list.map((p) => {
+      const r = rowText(p), done = p.acted && state.t >= p.actT && !r.undone;
+      const pr = Math.round(p.risk * 100);
+      return `<button class="wrow ${r.undone ? "undone" : ""} ${!p.acted ? "missed" : ""}" data-open="${p.id}">
+        <div class="ic asset ${done ? "acted" : ""}" style="--rc:${riskHex(p.risk)}">${icon(p.asset.type)}</div>
+        <div class="txt"><b>${r.title}</b><span>${r.sub}</span></div>
+        <div class="meta"><span class="pct" style="color:${riskHex(p.risk)}">${pr}%</span>${resGlyph(p)}</div>
+      </button>`;
+    }).join("") + `</div>`;
+  }
+
+  function detailHtml(p, list) {
+    const s = scen(), d = state.dec[p.id], t = state.t;
+    const i = list.indexOf(p);
     const pr = Math.round(p.risk * 100);
+    const validated = p.sensor && t >= p.validateT;
     const R = validated ? S.RESULTS[p.result] : null;
     const vcls = R ? { "r-ok": "ok", "r-warn": "warn", "r-bad": "bad" }[R.cls] : "";
     const verify = !p.sensor
@@ -383,52 +425,62 @@
       : validated
         ? `<div class="verify ${vcls}"><div class="ic vs">${icon("insewer")}</div><span><b>${p.sensor}: ${R.label.toLowerCase()}</b> · ${R.text(p)}</span></div>`
         : `<div class="verify"><div class="ic vs">${icon("insewer")}</div><span>${p.sensor} checks at ~${fmtT(p.validateT)}</span></div>`;
-
     const tree = p.tree.map((st) => `<div class="${st.pass ? "yes" : "no"}">${st.label} ≥ ${st.thr}${st.unit} <em>${st.pass ? "✓" : "✗"}</em></div>`).join("")
-      + `<div class="leaf"><b>Flood likely → act</b></div>`;
+      + `<div class="leaf"><b>${p.risk >= 0.5 ? "Flood likely → act" : "Below 50% → no action"}</b></div>`;
 
-    let controls;
-    if (d?.status === "undone") controls = `<div class="btns"><button class="btn" data-redo>Restore action</button><span class="state undone">Undone</span></div>`;
-    else if (state.adjusting) controls = `<div class="adjust"><span>${p.act.label[0].toUpperCase() + p.act.label.slice(1)}</span><input type="range" id="adjVal" min="${p.act.min}" max="${p.act.max}" step="${p.asset.type === "weir" ? 1 : 5}" value="${valueOf(p)}" /><b class="mono" id="adjOut">${valueOf(p)}${p.act.unit}</b></div>
-        <div class="btns"><button class="btn primary" data-apply>Apply</button><button class="btn" data-cancel>Cancel</button></div>`;
-    else if (d?.status === "kept") controls = `<div class="btns"><button class="btn" data-adjust>Adjust</button><button class="btn danger" data-undo>Undo</button><span class="state">✓ Kept</span></div>`;
-    else controls = `<div class="ask">Undo or adjust?</div>
-        <div class="btns"><button class="btn danger" data-undo>Undo</button><button class="btn" data-adjust>Adjust</button><button class="btn primary" data-keep>Keep</button>${d?.status === "adjusted" ? `<span class="state">Adjusted</span>` : ""}</div>`;
-
-    box.innerHTML = `
-      <div class="top"><span>Automatic action · ${p.actTime}</span>
+    const live = p.acted && t >= p.actT;
+    let label, title, controls = "";
+    if (!p.acted) { label = "Missed overflow"; title = `No action at ${p.name}`; }
+    else if (!live) { label = `Planned · ${p.actTime}`; title = titleOf(p); controls = `<div class="state">The system will act at ${p.actTime} unless you change it.</div>`; }
+    else {
+      label = `Automatic action · ${p.actTime}`; title = titleOf(p);
+      if (d?.status === "undone") controls = `<div class="btns"><button class="btn" data-redo>Restore action</button><span class="state undone">Undone</span></div>`;
+      else if (state.adjusting) controls = `<div class="adjust"><span>${p.act.label[0].toUpperCase() + p.act.label.slice(1)}</span><input type="range" id="adjVal" min="${p.act.min}" max="${p.act.max}" step="${p.asset.type === "weir" ? 1 : 5}" value="${valueOf(p)}" /><b class="mono" id="adjOut">${valueOf(p)}${p.act.unit}</b></div>
+          <div class="btns"><button class="btn primary" data-apply>Apply</button><button class="btn" data-cancel>Cancel</button></div>`;
+      else if (d?.status === "kept") controls = `<div class="btns"><button class="btn" data-adjust>Adjust</button><button class="btn danger" data-undo>Undo</button><span class="state">✓ Kept</span></div>`;
+      else controls = `<div class="ask">Undo or adjust?</div>
+          <div class="btns"><button class="btn danger" data-undo>Undo</button><button class="btn" data-adjust>Adjust</button><button class="btn primary" data-keep>Keep</button>${d?.status === "adjusted" ? `<span class="state">Adjusted</span>` : ""}</div>`;
+    }
+    return `
+      <div class="top"><button class="back" data-back>‹ Warnings</button>
         <span class="pager"><button data-prev ${i === 0 ? "disabled" : ""} aria-label="Previous">‹</button><span class="mono">${i + 1}/${list.length}</span><button data-next ${i === list.length - 1 ? "disabled" : ""} aria-label="Next">›</button></span></div>
-      <div class="head"><div class="ic asset ${d?.status === "undone" ? "" : "acted"}" style="--rc:#a3aeb0">${icon(p.asset.type)}</div>
-        <div><h3>${titleOf(p)}</h3><div class="where">${p.name} · ${S.DISTRICTS[p.district].name}</div></div></div>
-      <div class="why">
-        <div class="chips">
-          <span class="chip">${icon("f-" + s.icon)}Rain <b>${s.peak} mm/h</b> at ${fmtT(s.peakT)}</span>
-          <span class="chip">${icon("humidity")}Humidity <b>${s.humidity}%</b></span>
-          <span class="chip">${icon("soil")}Soil <b>${s.soil}%</b></span>
-          <span class="chip">${icon("canal")}Sewer fill <b>${p.fill}%</b></span>
-        </div></div>
+      <div class="label">${label}</div>
+      <div class="head"><div class="ic asset ${live && d?.status !== "undone" ? "acted" : ""}" style="--rc:${riskHex(p.risk)}">${icon(p.asset.type)}</div>
+        <div><h3>${title}</h3><div class="where">${p.name} · ${S.DISTRICTS[p.district].name}</div></div></div>
+      <div class="chips">
+        <span class="chip">${icon("f-" + s.icon)}Rain <b>${s.peak} mm/h</b> at ${fmtT(s.peakT)}</span>
+        <span class="chip">${icon("humidity")}Humidity <b>${s.humidity}%</b></span>
+        <span class="chip">${icon("soil")}Soil <b>${s.soil}%</b></span>
+        <span class="chip">${icon("canal")}Sewer fill <b>${p.fill}%</b></span>
+      </div>
       <div class="tree">${tree}</div>
       <div class="prob"><div class="lbl"><span>Flood <b>${pr}%</b></span><span>No flood <b>${100 - pr}%</b></span></div><div class="bar"><i style="width:${pr}%"></i></div></div>
       ${verify}
       ${controls}`;
-    const adj = $("#adjVal");
-    if (adj) adj.addEventListener("input", () => { $("#adjOut").textContent = adj.value + p.act.unit; });
-    updateMarkers();
   }
 
+  function openWarning(id) {
+    state.page = id; state.adjusting = false;
+    const p = night.points.find((x) => x.id === id);
+    map.easeTo({ center: [p.lng, p.lat], duration: 500 });
+    renderPanel(true);
+  }
   $("#decision").addEventListener("click", (e) => {
-    const list = decisions(), i = list.findIndex((p) => p.id === state.page), p = list[i];
-    const b = e.target.closest("button"); if (!b || !p) return;
-    if (b.hasAttribute("data-prev")) { state.page = list[i - 1].id; state.follow = false; state.adjusting = false; }
-    if (b.hasAttribute("data-next")) { state.page = list[i + 1].id; state.follow = i + 1 === list.length - 1; state.adjusting = false; }
+    const row = e.target.closest("[data-open]");
+    if (row) { openWarning(row.dataset.open); return; }
+    const list = warnings(), i = list.findIndex((p) => p.id === state.page), p = list[i];
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.hasAttribute("data-back")) { state.page = null; state.adjusting = false; renderPanel(true); return; }
+    if (!p) return;
+    if (b.hasAttribute("data-prev")) { openWarning(list[i - 1].id); return; }
+    if (b.hasAttribute("data-next")) { openWarning(list[i + 1].id); return; }
     if (b.hasAttribute("data-keep")) { state.dec[p.id] = { ...state.dec[p.id], status: "kept" }; toast("Kept · logged as a correct decision"); }
     if (b.hasAttribute("data-undo")) { state.dec[p.id] = { status: "undone" }; state.adjusting = false; toast(`Undone · ${p.asset.name} back to normal`); }
     if (b.hasAttribute("data-redo")) { delete state.dec[p.id]; }
-    if (b.hasAttribute("data-adjust")) { state.adjusting = true; state.follow = false; }
+    if (b.hasAttribute("data-adjust")) { state.adjusting = true; }
     if (b.hasAttribute("data-cancel")) { state.adjusting = false; }
     if (b.hasAttribute("data-apply")) { state.dec[p.id] = { status: "adjusted", value: +$("#adjVal").value }; state.adjusting = false; toast(`Adjusted · ${titleOf(p)}`); }
-    if (b.hasAttribute("data-prev") || b.hasAttribute("data-next")) { map.easeTo({ center: [state.page && night.points.find((x) => x.id === state.page).lng, night.points.find((x) => x.id === state.page).lat], duration: 600 }); }
-    renderDecision(true);
+    renderPanel(true);
   });
 
   /* ---------- simulator panel ---------- */
@@ -472,7 +524,7 @@
     const b = e.target.closest("[data-sc]"); if (!b || b.dataset.sc === state.scenario) return;
     state.scenario = b.dataset.sc;
     night = S.simulateNight(scen());
-    state.dec = {}; state.follow = true; state.adjusting = false; state.t = 0; stop();
+    state.dec = {}; state.page = null; state.adjusting = false; state.t = 0; stop();
     if (popup) popup.remove();
     renderScenarios();
     if (map.getSource("sewer")) { map.getSource("sewer").setData({ type: "FeatureCollection", features: edgeFeatures() }); buildMarkers(); }
@@ -487,7 +539,7 @@
       <div class="grp">${it("rain", "s-active", "Rain")}${it("humidity", "s-active", "Humidity")}${it("soil", "s-active", "Soil")}${it("canal", "s-active", "Canal")}</div>
       <div class="grp">${it("insewer", "vs", "In-sewer")}</div>
       <div class="grp">${it("gate", "asset", "Gate")}${it("weir", "asset", "Weir")}${it("tank", "asset", "Tank")}${it("pump", "asset", "Pump")}</div>
-      <div class="grp"><div class="it"><i class="pipe-key"></i><span>Risk</span></div><div class="it"><i class="heat-key"></i><span>Floods</span></div></div>`;
+      <div class="grp"><div class="it wide"><span class="pipe-key"><i style="--c:#c2c7ca"></i><i style="--c:#cbbdf0"></i><i style="--c:#a283e8"></i></span><span>Pipe flood risk</span></div><div class="it wide"><i class="heat-key"></i><span>Past floods</span></div></div>`;
     $("#legend").querySelectorAll(".asset").forEach((el) => el.style.setProperty("--rc", "#8b989a"));
   }
 
@@ -510,10 +562,10 @@
 
   /* ---------- render + playback ---------- */
   function render(full) {
-    if (full) { renderForecast(); bannerKey = ""; }
+    if (full) { renderForecast(); panelKey = ""; }
     renderNow();
     updateMarkers();
-    renderDecision();
+    renderPanel();
     if (map.getSource("rain")) map.getSource("rain").setData(rainGeo(state.t));
   }
   function setT(t) { state.t = Math.max(0, Math.min(S.T_END, t)); render(); }
@@ -526,7 +578,7 @@
     render();
     if (state.playing) requestAnimationFrame(loop);
   }
-  function play() { if (state.t >= S.T_END) { state.t = 0; state.dec = {}; state.follow = true; } state.playing = true; lastTs = 0; $("#playBtn").classList.add("on"); requestAnimationFrame(loop); }
+  function play() { if (state.t >= S.T_END) { state.t = 0; state.dec = {}; state.page = null; } state.playing = true; lastTs = 0; $("#playBtn").classList.add("on"); requestAnimationFrame(loop); }
   function stop() { state.playing = false; $("#playBtn").classList.remove("on"); }
   $("#playBtn").addEventListener("click", () => (state.playing ? stop() : play()));
   $("#time").addEventListener("input", (e) => { stop(); setT(+e.target.value); });
