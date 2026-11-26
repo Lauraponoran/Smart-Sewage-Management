@@ -312,7 +312,7 @@
     }
   }
   function sensorPopup(s) {
-    showPopup([s.lng, s.lat], rows(`${S.SENSOR_TYPES[s.type].label} · ${s.id}`, [["Reading", sensorReading(s, state.t)], ["Type", "Above ground, LoRaWAN"], ["Role", "Feeds the prediction"]]));
+    showPopup([s.lng, s.lat], rows(`${S.SENSOR_TYPES[s.type].label} · ${s.id}`, [["Reading", sensorReading(s, state.t)], ["Type", "Above ground, LoRaWAN"]]));
   }
   function vsPopup(p) {
     const done = state.t >= p.validateT, R = S.RESULTS[p.result];
