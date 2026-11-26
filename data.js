@@ -11,17 +11,17 @@ const T_OFFICE = 11.5;   // 08:30, office opens
 /* ---------- Weather scenarios (one night) ---------- */
 const SCENARIOS = {
   light: {
-    id: "light", label: "Light showers", peakT: 5.5, peak: 3.4, width: 1.6,
+    id: "light", label: "Light rain", humidity: 78, icon: "drizzle", peakT: 5.5, peak: 3.4, width: 1.6,
     antecedent: 6, soil: 48, fill: 31, turbidity: 9, conductivity: -3,
     summary: "Scattered showers after midnight. Dry soil and plenty of room in the sewer.",
   },
   heavy: {
-    id: "heavy", label: "Heavy rain", peakT: 5, peak: 17.4, width: 0.9,
+    id: "heavy", label: "Heavy rain", humidity: 92, icon: "rain", peakT: 5, peak: 17.4, width: 0.9,
     antecedent: 22, soil: 74, fill: 46, turbidity: 38, conductivity: -14,
     summary: "Thunderstorms around 02:00 after a wet week. Soil is nearly saturated, so most rain runs straight into the sewer.",
   },
   cloudburst: {
-    id: "cloudburst", label: "Cloudburst", peakT: 5, peak: 46, width: 0.6,
+    id: "cloudburst", label: "Cloudburst", humidity: 96, icon: "storm", peakT: 5, peak: 46, width: 0.6,
     antecedent: 12, soil: 66, fill: 41, turbidity: 71, conductivity: -26,
     summary: "A slow storm cell may drop a month of rain in a few hours. Overflows are likely; acting early limits the spill.",
   },
@@ -71,14 +71,14 @@ const OVERFLOWS = [
   { id: "OV-01", name: "Brouwersgracht",      district: "centrum",   lat: 52.3812, lng: 4.8875, water: "Brouwersgracht",   bias: 0.4,  noise: 0.0,  sensor: "VS-01", asset: { type: "weir", name: "Weir BR-2" } },
   { id: "OV-02", name: "Prinsengracht Noord", district: "centrum",   lat: 52.3765, lng: 4.8838, water: "Prinsengracht",    bias: 0.3,  noise: 0.2,  sensor: "VS-02", asset: { type: "tank", name: "Storage tank Westermarkt" } },
   { id: "OV-03", name: "Oudeschans",          district: "centrum",   lat: 52.3720, lng: 4.9045, water: "Oudeschans",       bias: 0.2,  noise: -0.3, sensor: "VS-03", asset: { type: "pump", name: "Pumping station Nieuwmarkt" } },
-  { id: "OV-04", name: "Lijnbaansgracht",     district: "centrum",   lat: 52.3640, lng: 4.8820, water: "Lijnbaansgracht",  bias: 0.0,  noise: 0.3,  sensor: null,    asset: { type: "gate", name: "Gate LG-1" } },
+  { id: "OV-04", name: "Lijnbaansgracht",     district: "centrum",   lat: 52.3640, lng: 4.8820, water: "Lijnbaansgracht",  bias: 0.0,  noise: 0.3,  sensor: null,    asset: { type: "gate", name: "Floodgate LG-1" } },
   { id: "OV-05", name: "Amstel – Hortus",     district: "centrum",   lat: 52.3660, lng: 4.9070, water: "Amstel",           bias: -0.2, noise: -0.5, sensor: null,    asset: { type: "tank", name: "Storage tank Plantage" } },
   { id: "OV-06", name: "Westerpark",          district: "west",      lat: 52.3865, lng: 4.8745, water: "Westerkanaal",     bias: 0.3,  noise: -0.2, sensor: "VS-04", asset: { type: "tank", name: "Storage tank Westerpark" } },
   { id: "OV-07", name: "Kostverlorenvaart",   district: "west",      lat: 52.3735, lng: 4.8580, water: "Kostverlorenvaart", bias: 0.0, noise: 0.1,  sensor: null,    asset: { type: "pump", name: "Pumping station De Baarsjes" } },
   { id: "OV-08", name: "De Pijp",             district: "zuid",      lat: 52.3545, lng: 4.8950, water: "Boerenwetering",   bias: 0.2,  noise: -1.2, sensor: "VS-05", asset: { type: "weir", name: "Weir BW-3" } },
   { id: "OV-09", name: "Vondelpark",          district: "zuid",      lat: 52.3580, lng: 4.8700, water: "Vondelpark ponds", bias: -0.3, noise: 0.2,  sensor: null,    asset: { type: "tank", name: "Storage tank Overtoom" } },
   { id: "OV-10", name: "Oosterpark",          district: "oost",      lat: 52.3595, lng: 4.9195, water: "Singelgracht",     bias: 0.1,  noise: 0.4,  sensor: "VS-06", asset: { type: "pump", name: "Pumping station Oosterpark" } },
-  { id: "OV-11", name: "Indische Buurt",      district: "oost",      lat: 52.3635, lng: 4.9420, water: "Lozingskanaal",    bias: -0.2, noise: -0.4, sensor: null,    asset: { type: "gate", name: "Gate IB-2" } },
+  { id: "OV-11", name: "Indische Buurt",      district: "oost",      lat: 52.3635, lng: 4.9420, water: "Lozingskanaal",    bias: -0.2, noise: -0.4, sensor: null,    asset: { type: "gate", name: "Floodgate IB-2" } },
   { id: "OV-12", name: "Buiksloterham",       district: "noord",     lat: 52.3910, lng: 4.9085, water: "Johan van Hasseltkanaal", bias: 0.0, noise: 1.0, sensor: "VS-07", asset: { type: "pump", name: "Pumping station Buiksloot" } },
   { id: "OV-13", name: "Slotervaart",         district: "nieuwwest", lat: 52.3590, lng: 4.8250, water: "Sloterplas",       bias: 0.0,  noise: -0.3, sensor: null,    asset: { type: "weir", name: "Weir SV-1" } },
 ];
@@ -137,18 +137,84 @@ function simulateNight(s) {
       a.type === "tank" ? `Started emptying ${a.name}` :
       a.type === "pump" ? `${a.name} to full capacity` :
       a.type === "gate" ? `Partly closed ${a.name}` : `Raised crest of ${a.name}`;
-    const short = !acted ? null :
-      a.type === "tank" ? `${a.name.replace("Storage tank ", "Tank ")} emptied` :
-      a.type === "pump" ? `${a.name.replace("Pumping station ", "Pump ")} at full` :
-      a.type === "gate" ? `${a.name} closed` : `${a.name} raised`;
+    const mag = Math.max(30, Math.min(90, Math.round((30 + 90 * (risk - 0.5)) / 10) * 10));
+    const act = !acted ? null : actionFor(a, mag);
+    const short = act ? act.title : null;
+    const fill = Math.round(s.fill * DISTRICTS[o.district].fillFactor);
+    const tree = decisionPath(s, o, fill);
     return {
-      ...o, risk, acted, actT, short, actTime: actT != null ? fmtT(actT) : null, actionText,
+      ...o, risk, acted, actT, short, act, mag, fill, tree, actTime: actT != null ? fmtT(actT) : null, actionText,
       spill, spillNoAction, margin, result,
       validateT: o.sensor ? s.peakT + 1.6 + 0.12 * i : null,
     };
   });
   return { points, fmtT };
 }
+
+/* ---------- Actions and their size ---------- */
+function actionFor(a, mag) {
+  switch (a.type) {
+    case "gate": return { title: `${a.name} closed to ${mag}%`, unit: "%", value: mag, min: 0, max: 100, verb: "Closed", label: "closure" };
+    case "weir": { const cm = Math.round(mag / 3); return { title: `${a.name} raised ${cm} cm`, unit: " cm", value: cm, min: 0, max: 40, verb: "Raised", label: "crest height" }; }
+    case "tank": { const lvl = 100 - mag; return { title: `${a.name.replace("Storage tank", "Tank")} emptied to ${lvl}%`, unit: "%", value: lvl, min: 0, max: 100, verb: "Emptied", label: "target level" }; }
+    case "pump": { const cap = Math.min(100, 60 + Math.round(mag / 2)); return { title: `${a.name.replace("Pumping station", "Pump")} to ${cap}% capacity`, unit: "%", value: cap, min: 40, max: 100, verb: "Increased", label: "capacity" }; }
+  }
+}
+
+/* ---------- Decision tree (explains each decision) ----------
+   Each node tests one input; the leaf carries the flood probability. */
+function decisionPath(s, o, fill) {
+  const comb = Math.round(DISTRICTS[o.district].combined * 100);
+  const steps = [];
+  const test = (label, value, unit, thr) => { const pass = value >= thr; steps.push({ label, value, unit, thr, pass }); return pass; };
+  if (test("Rain forecast", s.peak, " mm/h", 10)) {
+    if (test("Soil saturation", s.soil, "%", 65)) {
+      if (test("Sewer fill", fill, "%", 45)) test("Combined sewer", comb, "%", 50);
+      else test("Humidity", s.humidity, "%", 90);
+    } else test("Humidity", s.humidity, "%", 90);
+  } else {
+    test("Soil saturation", s.soil, "%", 80);
+  }
+  return steps;
+}
+
+/* ---------- Sensors ---------- */
+// cheap, above-ground sensors (LoRaWAN)
+const SENSOR_TYPES = {
+  rain:     { label: "Rain gauge", short: "Rain" },
+  humidity: { label: "Humidity & temperature", short: "Humidity" },
+  soil:     { label: "Soil moisture", short: "Soil" },
+  canal:    { label: "Canal level", short: "Canal" },
+};
+const CHEAP_SENSORS = [
+  ["rain", 52.3770, 4.8905], ["humidity", 52.3705, 4.8870], ["soil", 52.3690, 4.8990], ["canal", 52.3755, 4.8862],
+  ["rain", 52.3830, 4.8700], ["soil", 52.3880, 4.8800], ["humidity", 52.3800, 4.8560], ["canal", 52.3700, 4.8545],
+  ["rain", 52.3620, 4.8920], ["canal", 52.3590, 4.8985], ["soil", 52.3575, 4.8760], ["humidity", 52.3500, 4.8850],
+  ["rain", 52.3640, 4.9230], ["humidity", 52.3700, 4.9160], ["canal", 52.3655, 4.9330], ["soil", 52.3560, 4.9260],
+  ["rain", 52.3930, 4.9150], ["canal", 52.3870, 4.9020], ["rain", 52.3600, 4.8400], ["soil", 52.3650, 4.8200],
+  ["humidity", 52.3425, 4.8800], ["canal", 52.3480, 4.9100], ["rain", 52.3760, 4.9060], ["soil", 52.3735, 4.8790],
+].map(([type, lat, lng], i) => ({ id: `LW-${String(i + 1).padStart(2, "0")}`, type, lat, lng }));
+
+/* ---------- Where floods / overflows happened before (for the heatmap) ---------- */
+const FLOOD_HISTORY = (() => {
+  let seed = 11;
+  const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const g = () => { let u = 0; for (let i = 0; i < 4; i++) u += r(); return (u - 2) / 1.15; }; // ~normal
+  const clusters = [
+    [52.3730, 4.8930, 0.0045, 0.0075, 90],  // old centre
+    [52.3765, 4.8840, 0.0030, 0.0050, 45],  // Jordaan / canal belt west
+    [52.3665, 4.8995, 0.0030, 0.0060, 40],  // canal belt south
+    [52.3655, 4.8680, 0.0035, 0.0060, 35],  // Oud-West
+    [52.3550, 4.8935, 0.0030, 0.0050, 35],  // De Pijp
+    [52.3605, 4.9200, 0.0035, 0.0060, 25],  // Oost
+    [52.3860, 4.8760, 0.0025, 0.0050, 15],  // Westerpark
+    [52.3910, 4.9090, 0.0025, 0.0050, 10],  // Noord (newer)
+  ];
+  const f = [];
+  for (const [lat, lng, sl, sg, n] of clusters)
+    for (let i = 0; i < n; i++) f.push({ type: "Feature", properties: { w: 0.4 + r() * 0.6 }, geometry: { type: "Point", coordinates: [lng + g() * sg, lat + g() * sl] } });
+  return { type: "FeatureCollection", features: f };
+})();
 
 /* ---------- Result wording ---------- */
 const RESULTS = {
@@ -159,4 +225,4 @@ const RESULTS = {
   quiet:      { icon: "✓", label: "Correct",    cls: "r-ok",   text: (p) => `No action, no overflow` },
 };
 
-window.SSM = { START_HOUR, T_END, T_OFFICE, SCENARIOS, DISTRICTS, NODES, EDGES, OVERFLOWS, RESULTS, rainAt, simulateNight };
+window.SSM = { START_HOUR, T_END, T_OFFICE, SCENARIOS, DISTRICTS, NODES, EDGES, OVERFLOWS, RESULTS, SENSOR_TYPES, CHEAP_SENSORS, FLOOD_HISTORY, rainAt, simulateNight };
