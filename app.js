@@ -173,10 +173,10 @@
     attributionControl: { compact: true },
     style: { version: 8, sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": C.bg } }] },
   });
-  map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
+  map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-left");
   const mobile = () => window.matchMedia("(max-width: 760px)").matches;
   function updatePadding() {
-    map.setPadding(mobile() ? { left: 0, right: 0, top: 110, bottom: 80 } : { left: 330, right: 420, top: 0, bottom: 0 });
+    map.setPadding(mobile() ? { left: 0, right: 0, top: 60, bottom: 40 } : { left: 330, right: 420, top: 0, bottom: 0 });
   }
   updatePadding();
   window.addEventListener("resize", updatePadding);
@@ -395,6 +395,7 @@
     panelKey = key;
     const acted = list.filter((p) => p.acted && state.t >= p.actT).length;
     $("#wCount").textContent = list.length;
+    $("#railCount").textContent = list.length;
     $("#wSub").textContent = `${scen().label} · ${acted} action${acted === 1 ? "" : "s"} taken`;
     box.innerHTML = sel ? detailHtml(sel, list) : listHtml(list);
     const adj = $("#adjVal");
@@ -468,7 +469,7 @@
 
   function openWarning(id) {
     state.page = id; state.adjusting = false;
-    setCollapsed($("#decision"), false);
+    openWarnings();
     const p = night.points.find((x) => x.id === id);
     map.easeTo({ center: [p.lng, p.lat], duration: 500 });
     renderPanel(true);
@@ -542,13 +543,13 @@
 
   /* ---------- legend ---------- */
   function renderLegend() {
-    const it = (ic, cls, label) => `<div class="it" title="${label}"><div class="ic ${cls}">${icon(ic)}</div><span>${label}</span></div>`;
-    $("#legend").innerHTML = `
-      <div class="grp">${it("rain", "s-active", "Rain")}${it("humidity", "s-active", "Humidity")}${it("soil", "s-active", "Soil")}${it("canal", "s-active", "Canal")}</div>
-      <div class="grp">${it("insewer", "vs", "In-sewer")}</div>
-      <div class="grp">${it("gate", "asset", "Gate")}${it("weir", "asset", "Weir")}${it("tank", "asset", "Tank")}${it("pump", "asset", "Pump")}</div>
-      <div class="grp"><div class="it wide"><span class="pipe-key"><i style="--c:#c2c7ca"></i><i style="--c:#cbbdf0"></i><i style="--c:#a283e8"></i></span><span>Pipe flood risk</span></div><div class="it wide"><i class="heat-key"></i><span>Past floods</span></div></div>`;
-    $("#legend").querySelectorAll(".asset").forEach((el) => el.style.setProperty("--rc", "#8b989a"));
+    const it = (ic, cls, label) => `<div class="it"><div class="ic ${cls}">${icon(ic)}</div><span>${label}</span></div>`;
+    $("#legendBody").innerHTML = `
+      <div class="grp">${it("rain", "s-active", "Rain")}${it("humidity", "s-active", "Humidity")}${it("soil", "s-active", "Soil")}${it("canal", "s-active", "Canal level")}</div>
+      <div class="grp">${it("insewer", "vs", "In-sewer sensor")}</div>
+      <div class="grp">${it("gate", "asset", "Floodgate")}${it("weir", "asset", "Weir")}${it("tank", "asset", "Storage tank")}${it("pump", "asset", "Pump")}</div>
+      <div class="grp"><div class="it"><span class="pipe-key"><i style="--c:#c2c7ca"></i><i style="--c:#cbbdf0"></i><i style="--c:#a283e8"></i></span><span>Pipe flood risk</span></div><div class="it"><i class="heat-key"></i><span>Past floods</span></div></div>`;
+    $("#legendBody").querySelectorAll(".asset").forEach((el) => el.style.setProperty("--rc", "#8b989a"));
   }
 
   /* ---------- layer toggles ---------- */
@@ -586,28 +587,47 @@
     render();
     if (state.playing) requestAnimationFrame(loop);
   }
-  function play() { if (state.t >= S.T_END) { state.t = 0; state.dec = {}; state.page = null; } state.playing = true; lastTs = 0; $("#playBtn").classList.add("on"); requestAnimationFrame(loop); }
+  function play() {
+    if (state.t >= S.T_END) { state.t = 0; state.dec = {}; state.page = null; } state.playing = true; lastTs = 0; $("#playBtn").classList.add("on"); requestAnimationFrame(loop); }
   function stop() { state.playing = false; $("#playBtn").classList.remove("on"); }
   $("#playBtn").addEventListener("click", () => (state.playing ? stop() : play()));
   $("#time").addEventListener("input", (e) => { stop(); setT(+e.target.value); });
   document.addEventListener("keydown", (e) => { if (e.code === "Space" && e.target === document.body) { e.preventDefault(); state.playing ? stop() : play(); } });
 
-  /* ---------- collapsible panels (all sizes; collapsed by default on phones) ---------- */
+  /* ---------- collapsible panels ---------- */
   function setCollapsed(el, on) {
     el.classList.toggle("collapsed", on);
     const ctl = el.querySelector("[aria-expanded]");
     if (ctl) ctl.setAttribute("aria-expanded", String(!on));
+    syncScrim();
   }
-  $("#ctrlToggle").addEventListener("click", () => setCollapsed($(".control"), !$(".control").classList.contains("collapsed")));
-  const toggleWarnings = () => setCollapsed($("#decision"), !$("#decision").classList.contains("collapsed"));
+  const isOpen = (el) => !el.classList.contains("collapsed");
+  const ctrl = $(".control"), warn = $("#decision"), legend = $("#legend");
+
+  // On phones the warnings slide over the main panel: opening them closes it, closing them brings it back.
+  let ctrlWasOpen = false;
+  function openWarnings() {
+    if (isOpen(warn)) return;
+    if (mobile()) { ctrlWasOpen = isOpen(ctrl); setCollapsed(ctrl, true); }
+    setCollapsed(warn, false);
+  }
+  function closeWarnings() {
+    if (!isOpen(warn)) return;
+    setCollapsed(warn, true);
+    if (mobile() && ctrlWasOpen) setCollapsed(ctrl, false);
+  }
+  const toggleWarnings = () => (isOpen(warn) ? closeWarnings() : openWarnings());
+  function syncScrim() { const sc = $("#scrim"); if (sc) sc.classList.toggle("show", mobile() && isOpen(warn)); }
+
+  $("#ctrlToggle").addEventListener("click", () => setCollapsed(ctrl, isOpen(ctrl)));
   $("#wbar").addEventListener("click", toggleWarnings);
   $("#wbar").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleWarnings(); } });
-  $("#legendBtn").addEventListener("click", () => {
-    const open = !$("#legend").classList.contains("open");
-    $("#legend").classList.toggle("open", open);
-    $("#legendBtn").setAttribute("aria-expanded", String(open));
-  });
-  if (mobile()) { setCollapsed($(".control"), true); setCollapsed($("#decision"), true); }
+  $("#railWarn").addEventListener("click", toggleWarnings);
+  $("#scrim").addEventListener("click", closeWarnings);
+  const toggleLegend = () => setCollapsed(legend, isOpen(legend));
+  $("#legendHead").addEventListener("click", toggleLegend);
+  $("#legendHead").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleLegend(); } });
+  if (mobile()) { setCollapsed(ctrl, true); setCollapsed(warn, true); setCollapsed(legend, true); }
 
   let tt;
   function toast(msg) { const el = $("#toast"); el.textContent = msg; el.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => el.classList.remove("show"), 2000); }

@@ -19,7 +19,7 @@
     <header>
       <img src="assets/logo.svg" alt="" width="28" height="28" />
       <div><strong>Smart Sewage Management</strong><span>Amsterdam</span></div>
-      <button class="collapse" id="ctrlToggle" aria-label="Show or hide controls" aria-expanded="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button class="collapse" id="ctrlToggle" aria-label="Show or hide controls" aria-expanded="true"><svg class="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg><svg class="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </header>
 
     <section>
@@ -46,14 +46,18 @@
   <aside class="card decision" id="decision">
     <div class="wbar" id="wbar" role="button" tabindex="0" aria-expanded="true">
       <div><h3>Warnings <span class="count" id="wCount">0</span></h3><span class="sub" id="wSub"></span></div>
-      <span class="collapse" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+      <span class="collapse" aria-hidden="true"><svg class="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg><svg class="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></span>
     </div>
     <div class="wbody" id="panelBody" aria-live="polite"></div>
   </aside>
 
   <!-- bottom-left: icon legend -->
-  <aside class="card legend" id="legend"></aside>
-  <button class="card legend-btn" id="legendBtn" aria-label="Show legend" aria-expanded="false"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><circle cx="17" cy="7" r="3"/><path d="M4 17h6M14 15h6M14 19h6M4 20h6"/></svg></button>
+  <aside class="card legend" id="legend">
+    <div class="lg-head" id="legendHead" role="button" tabindex="0" aria-expanded="true"><h4>Legend</h4><span class="collapse" aria-hidden="true"><svg class="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></div>
+    <div class="lg-body" id="legendBody"></div>
+  </aside>
+  <button class="card rbtn rail-warn" id="railWarn" aria-label="Open warnings"><svg viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4L12 4Z"/><path d="M12 10v4.5M12 17.2v.1"/></svg><span class="rcount" id="railCount">0</span></button>
+  <div class="scrim" id="scrim"></div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
