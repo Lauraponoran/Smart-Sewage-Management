@@ -173,7 +173,7 @@
     attributionControl: { compact: true },
     style: { version: 8, sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": C.bg } }] },
   });
-  map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-left");
+  map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
   const mobile = () => window.matchMedia("(max-width: 760px)").matches;
   function updatePadding() {
     map.setPadding(mobile() ? { left: 0, right: 0, top: 60, bottom: 40 } : { left: 330, right: 420, top: 0, bottom: 0 });
@@ -543,12 +543,13 @@
 
   /* ---------- legend ---------- */
   function renderLegend() {
-    const it = (ic, cls, label) => `<div class="it"><div class="ic ${cls}">${icon(ic)}</div><span>${label}</span></div>`;
+    // short labels for the desktop bar, longer ones for the phone list
+    const it = (ic, cls, short, long = short, wide = false) => `<div class="it${wide ? " wide" : ""}"><div class="ic ${cls}">${icon(ic)}</div><span class="l-short">${short}</span><span class="l-long">${long}</span></div>`;
     $("#legendBody").innerHTML = `
-      <div class="grp">${it("rain", "s-active", "Rain")}${it("humidity", "s-active", "Humidity")}${it("soil", "s-active", "Soil")}${it("canal", "s-active", "Canal level")}</div>
-      <div class="grp">${it("insewer", "vs", "In-sewer sensor")}</div>
-      <div class="grp">${it("gate", "asset", "Floodgate")}${it("weir", "asset", "Weir")}${it("tank", "asset", "Storage tank")}${it("pump", "asset", "Pump")}</div>
-      <div class="grp"><div class="it"><span class="pipe-key"><i style="--c:#c2c7ca"></i><i style="--c:#cbbdf0"></i><i style="--c:#a283e8"></i></span><span>Pipe flood risk</span></div><div class="it"><i class="heat-key"></i><span>Past floods</span></div></div>`;
+      <div class="grp">${it("rain", "s-active", "Rain")}${it("humidity", "s-active", "Humidity")}${it("soil", "s-active", "Soil")}${it("canal", "s-active", "Canal", "Canal level")}</div>
+      <div class="grp">${it("insewer", "vs", "In-sewer", "In-sewer sensor")}</div>
+      <div class="grp">${it("gate", "asset", "Gate", "Floodgate")}${it("weir", "asset", "Weir")}${it("tank", "asset", "Tank", "Storage tank")}${it("pump", "asset", "Pump")}</div>
+      <div class="grp"><div class="it wide"><span class="pipe-key"><i style="--c:#c2c7ca"></i><i style="--c:#cbbdf0"></i><i style="--c:#a283e8"></i></span><span>Pipe flood risk</span></div><div class="it wide"><i class="heat-key"></i><span>Past floods</span></div></div>`;
     $("#legendBody").querySelectorAll(".asset").forEach((el) => el.style.setProperty("--rc", "#8b989a"));
   }
 
@@ -619,15 +620,17 @@
   const toggleWarnings = () => (isOpen(warn) ? closeWarnings() : openWarnings());
   function syncScrim() { const sc = $("#scrim"); if (sc) sc.classList.toggle("show", mobile() && isOpen(warn)); }
 
-  $("#ctrlToggle").addEventListener("click", () => setCollapsed(ctrl, isOpen(ctrl)));
-  $("#wbar").addEventListener("click", toggleWarnings);
-  $("#wbar").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleWarnings(); } });
+  $("#ctrlToggle").addEventListener("click", () => mobile() && setCollapsed(ctrl, isOpen(ctrl)));
+  $("#wbar").addEventListener("click", () => mobile() && toggleWarnings());
+  $("#wbar").addEventListener("keydown", (e) => { if (mobile() && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleWarnings(); } });
   $("#railWarn").addEventListener("click", toggleWarnings);
   $("#scrim").addEventListener("click", closeWarnings);
-  const toggleLegend = () => setCollapsed(legend, isOpen(legend));
+  const toggleLegend = () => mobile() && setCollapsed(legend, isOpen(legend));
   $("#legendHead").addEventListener("click", toggleLegend);
   $("#legendHead").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleLegend(); } });
   if (mobile()) { setCollapsed(ctrl, true); setCollapsed(warn, true); setCollapsed(legend, true); }
+  // leaving phone size: everything open again, as on desktop
+  window.addEventListener("resize", () => { if (!mobile()) [ctrl, warn, legend].forEach((el) => setCollapsed(el, false)); });
 
   let tt;
   function toast(msg) { const el = $("#toast"); el.textContent = msg; el.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => el.classList.remove("show"), 2000); }
