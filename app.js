@@ -174,7 +174,12 @@
     style: { version: 8, sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": C.bg } }] },
   });
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
-  map.setPadding({ left: 330, right: 420, top: 0, bottom: 0 });
+  const mobile = () => window.matchMedia("(max-width: 760px)").matches;
+  function updatePadding() {
+    map.setPadding(mobile() ? { left: 0, right: 0, top: 110, bottom: 80 } : { left: 330, right: 420, top: 0, bottom: 0 });
+  }
+  updatePadding();
+  window.addEventListener("resize", updatePadding);
   window.ssmMap = map; // handy for the console
 
   // Basemap: OpenFreeMap (free, no API key). Added separately so the app still works if tiles fail.
@@ -312,11 +317,11 @@
     }
   }
   function sensorPopup(s) {
-    showPopup([s.lng, s.lat], rows(`${S.SENSOR_TYPES[s.type].label} · ${s.id}`, [["Reading", sensorReading(s, state.t)], ["Type", "Above ground, LoRaWAN"]]));
+    showPopup([s.lng, s.lat], `<div class="pop"><b>${S.SENSOR_TYPES[s.type].label} · ${s.id}</b><div class="reading">${sensorReading(s, state.t)}</div></div>`);
   }
   function vsPopup(p) {
     const done = state.t >= p.validateT, R = S.RESULTS[p.result];
-    showPopup([p.lng - 0.0042, p.lat + 0.0022], rows(`In-sewer sensor · ${p.sensor}`, [["At", p.name], ["Measures", "level & flow (radar)"], ["Result", done ? `${R.icon} ${R.label}` : "after the storm"]]));
+    showPopup([p.lng - 0.0042, p.lat + 0.0022], rows(`In-sewer sensor · ${p.sensor}`, [["At", p.name], ["Measures", "Level & Flow"], ["Result", done ? `${R.icon} ${R.label}` : "After the storm"]]));
   }
   function assetClick(p) {
     if (warnings().includes(p)) { openWarning(p.id); return; }
@@ -381,13 +386,16 @@
 
   let panelKey = "";
   function renderPanel(force) {
-    const box = $("#decision");
+    const box = $("#panelBody");
     const list = warnings();
     const sel = state.page && list.find((p) => p.id === state.page);
     if (state.page && !sel) state.page = null;
     const key = [state.scenario, state.page, list.map((p) => [p.id, state.t >= (p.actT ?? 99), p.sensor && state.t >= p.validateT].join()).join(";"), JSON.stringify(state.dec), state.adjusting].join("|");
     if (!force && key === panelKey) return;
     panelKey = key;
+    const acted = list.filter((p) => p.acted && state.t >= p.actT).length;
+    $("#wCount").textContent = list.length;
+    $("#wSub").textContent = `${scen().label} · ${acted} action${acted === 1 ? "" : "s"} taken`;
     box.innerHTML = sel ? detailHtml(sel, list) : listHtml(list);
     const adj = $("#adjVal");
     if (adj) adj.addEventListener("input", () => { $("#adjOut").textContent = adj.value + sel.act.unit; });
@@ -396,8 +404,7 @@
 
   function listHtml(list) {
     const s = scen();
-    const acted = list.filter((p) => p.acted && state.t >= p.actT).length;
-    const head = `<div class="list-head"><h3>Warnings <span class="count">${list.length}</span></h3><span class="sub">${s.label} · ${acted} action${acted === 1 ? "" : "s"} taken</span></div>`;
+    const head = "";
     if (!list.length) {
       const msg = "No flood risk above 50% tonight. Nothing to do.";
       return head + `<div class="empty">${icon("f-" + s.icon)}<span>${msg}</span></div>`;
@@ -461,6 +468,7 @@
 
   function openWarning(id) {
     state.page = id; state.adjusting = false;
+    setCollapsed($("#decision"), false);
     const p = night.points.find((x) => x.id === id);
     map.easeTo({ center: [p.lng, p.lat], duration: 500 });
     renderPanel(true);
@@ -583,6 +591,23 @@
   $("#playBtn").addEventListener("click", () => (state.playing ? stop() : play()));
   $("#time").addEventListener("input", (e) => { stop(); setT(+e.target.value); });
   document.addEventListener("keydown", (e) => { if (e.code === "Space" && e.target === document.body) { e.preventDefault(); state.playing ? stop() : play(); } });
+
+  /* ---------- collapsible panels (all sizes; collapsed by default on phones) ---------- */
+  function setCollapsed(el, on) {
+    el.classList.toggle("collapsed", on);
+    const ctl = el.querySelector("[aria-expanded]");
+    if (ctl) ctl.setAttribute("aria-expanded", String(!on));
+  }
+  $("#ctrlToggle").addEventListener("click", () => setCollapsed($(".control"), !$(".control").classList.contains("collapsed")));
+  const toggleWarnings = () => setCollapsed($("#decision"), !$("#decision").classList.contains("collapsed"));
+  $("#wbar").addEventListener("click", toggleWarnings);
+  $("#wbar").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleWarnings(); } });
+  $("#legendBtn").addEventListener("click", () => {
+    const open = !$("#legend").classList.contains("open");
+    $("#legend").classList.toggle("open", open);
+    $("#legendBtn").setAttribute("aria-expanded", String(open));
+  });
+  if (mobile()) { setCollapsed($(".control"), true); setCollapsed($("#decision"), true); }
 
   let tt;
   function toast(msg) { const el = $("#toast"); el.textContent = msg; el.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => el.classList.remove("show"), 2000); }
