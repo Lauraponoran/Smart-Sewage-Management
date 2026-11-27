@@ -170,10 +170,22 @@
   /* ---------- map ---------- */
   const map = new maplibregl.Map({
     container: "map", center: [4.888, 52.369], zoom: 13.1, pitch: 45, bearing: -15, antialias: true,
-    attributionControl: { compact: true },
+    attributionControl: false,
     style: { version: 8, sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": C.bg } }] },
   });
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
+  // map credits (ⓘ): desktop keeps them bottom-right; on phones they sit bottom-left, closed on page load
+  const phoneAtStart = window.matchMedia("(max-width: 760px)").matches;
+  map.addControl(new maplibregl.AttributionControl({ compact: true }), phoneAtStart ? "bottom-left" : "bottom-right");
+  if (phoneAtStart) {
+    // lift the credits out of the map so, when opened, they sit above the legend
+    const creditsCorner = map.getContainer().querySelector(".maplibregl-ctrl-bottom-left");
+    if (creditsCorner) { creditsCorner.classList.add("credits-floating"); document.body.appendChild(creditsCorner); }
+    const closeCredits = () => document.querySelectorAll(".maplibregl-ctrl-attrib").forEach((el) => el.classList.remove("maplibregl-compact-show"));
+    map.once("load", closeCredits);
+    map.once("idle", closeCredits);
+    setTimeout(closeCredits, 1500);
+  }
   const mobile = () => window.matchMedia("(max-width: 760px)").matches;
   function updatePadding() {
     map.setPadding(mobile() ? { left: 0, right: 0, top: 60, bottom: 40 } : { left: 330, right: 420, top: 0, bottom: 0 });

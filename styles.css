@@ -200,8 +200,8 @@ h4 { margin: 0; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-t
   body { font-size: 13.5px; }
   .collapse { display: grid; }
   .wbar { cursor: pointer; }
-  .control .collapse svg { transition: transform .2s; }
-  .control.collapsed .collapse svg { transform: rotate(-90deg); }
+  .control .collapse svg { transition: transform .2s; transform: rotate(180deg); }
+  .control.collapsed .collapse svg { transform: rotate(0deg); }
   /* legend: bottom-right, vertical, minimised on load */
   .legend { left: auto; right: 10px; bottom: 10px; width: 160px; display: flex; flex-direction: column; gap: 8px; }
   .lg-head { display: flex; align-items: center; cursor: pointer; user-select: none; }
@@ -236,7 +236,9 @@ h4 { margin: 0; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-t
   .scrim { display: block; position: fixed; inset: 0; z-index: 15; background: rgba(29, 43, 48, .25); opacity: 0; pointer-events: none; transition: opacity .2s; }
   .scrim.show { opacity: 1; pointer-events: auto; }
   .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group { display: none; }
-  .maplibregl-ctrl-bottom-right { bottom: 0; right: 176px; }
+  .maplibregl-ctrl-bottom-left { left: 2px; bottom: 2px; }
+  .credits-floating { position: fixed; z-index: 30; }
+  .credits-floating .maplibregl-ctrl-attrib.maplibregl-compact-show { max-width: calc(100vw - 24px); background: #fff; box-shadow: var(--shadow); }
   .toast { bottom: 64px; }
   .wrow .txt b { white-space: normal; }
 }
